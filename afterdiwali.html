@@ -57,6 +57,14 @@ h1{font-size:28px;margin:0 0 4px;font-weight:800}
 .graph-leg-item{display:flex;align-items:center;gap:5px}
 .graph-leg-dot{width:8px;height:8px;border-radius:50%}
 .graph-tip{position:absolute;pointer-events:none;background:#0c0c12;border:1px solid #7c5cf9;border-radius:10px;padding:7px 10px;font-size:11px;color:#f2f5f3;box-shadow:0 10px 25px rgba(0,0,0,.75);opacity:0;transition:opacity .15s;z-index:20;white-space:nowrap}
+
+.hist-card{background:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:14px 18px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.hist{width:100%;min-width:480px;border-collapse:collapse;font-size:13px}
+table.hist th{text-align:left;font-family:'Courier New',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#949494;padding:8px 10px;border-bottom:1px solid #2a2a2a}
+table.hist td{padding:10px 10px;border-bottom:1px solid #1e1e1e;font-family:'Courier New',monospace}
+table.hist tr:last-child td{border-bottom:none}
+.chapter-pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 9px;line-height:1.35;border:1px solid currentColor}
+.type-muted{color:#8a8a95;font-size:12px}
 </style>
 <!--theme--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap"><link rel="stylesheet" href="theme.css"><script defer src="theme.js?v=3"></script><!--/theme--><!--shortcut-icon-->
 <link rel="icon" type="image/svg+xml" href="logos/cognition_north_star.svg">
@@ -127,6 +135,34 @@ if (INIT_Q) {
   clearBtn.style.display = "block";
 }
 
+
+
+let listMode = localStorage.getItem('akiva_afterdiwali_list_mode') || 'table';
+window.setListMode = function(m) {
+  listMode = m;
+  try { localStorage.setItem('akiva_afterdiwali_list_mode', m); } catch(e) {}
+  render();
+};
+
+function extractChapter(t) {
+  const name = t.name || '';
+  const m = name.match(/\(([^)]+)\)/);
+  if (m) {
+    const inside = m[1].trim();
+    // If Mains (Circular + Isomerism + P&C) and viewing a single subject, pick its part if "+" split matches 3 parts
+    if (SUBJ && inside.includes('+')) {
+      const parts = inside.split('+').map(x => x.trim());
+      if (parts.length === 3) {
+        if (SUBJ === 'Physics') return parts[0];
+        if (SUBJ === 'Chemistry') return parts[1];
+        if (SUBJ === 'Maths') return parts[2];
+      }
+    }
+    return inside;
+  }
+  if (/mains\s*test/i.test(name)) return 'Full / Mains Test';
+  return name;
+}
 
 let trendMode = localStorage.getItem('akiva_trend_mode') || 'graph';
 window.setTrendMode = function(m) {
@@ -375,12 +411,37 @@ function render() {
       }
     }
   }
-  h+=`<div class="label">${q ? 'Matching Tests (' + T.length + ')' : 'Tests'}</div>`+T.slice().reverse().map(t=>{
-    const isHighlighted = q && (t.name.toLowerCase().includes(q) || fmt(t.date).toLowerCase().includes(q));
-    return `<div class="test${isHighlighted ? ' highlight' : ''}">
-   <div class="th"><div><div class="tn">${t.name}</div><div class="td">${fmt(t.date)}</div></div><div class="tt">${t.s}/${t.m} &middot; ${t.p.toFixed(0)}%</div></div>
-   ${Object.entries(t.subjects).map(([k,v])=>`<div class="sr"><span class="sn" style="color:${COL[k]||'#a78bfa'}">${k}</span><span class="bar"><i style="width:${Math.max(v.score/v.max*100,2)}%;background:${COL[k]||'#a78bfa'}"></i></span><span class="sv">${v.score}/${v.max}</span></div>`).join("")}</div>`;
-  }).join("");
+  const activeCol = SUBJ ? (COL[SUBJ] || '#a78bfa') : '#a78bfa';
+  h += `<div class="trend-head">
+    <div class="label">${q ? 'Matching Tests (' + T.length + ')' : (SUBJ ? SUBJ + ' Chapters &amp; History' : 'Full Test History')}</div>
+    <div class="trend-toggle">
+      <button type="button" class="trend-btn${listMode==='table'?' on':''}" onclick="setListMode('table')">📋 Chapters</button>
+      <button type="button" class="trend-btn${listMode==='cards'?' on':''}" onclick="setListMode('cards')">🗂️ Bars</button>
+    </div>
+  </div>`;
+
+  if (listMode === 'table') {
+    h += `<div class="hist-card"><table class="hist">
+      <thead><tr><th>Date</th><th>Chapter / Syllabus</th><th>Type</th><th>Score</th><th>%</th></tr></thead>
+      <tbody>` + T.slice().reverse().map(t => {
+        const chap = extractChapter(t);
+        const typeLbl = Object.keys(t.subjects).length > 1 || /mains/i.test(t.name) ? 'Mains / Combine' : 'Class test';
+        return `<tr>
+          <td>${fmt(t.date)}</td>
+          <td><span class="chapter-pill" style="color:${activeCol};background:${activeCol}18;border-color:${activeCol}44;">${chap}</span></td>
+          <td class="type-muted">${typeLbl}</td>
+          <td style="font-weight:700;color:#fff;">${t.s}/${t.m}</td>
+          <td style="font-weight:700;color:${activeCol};">${t.p.toFixed(0)}%</td>
+        </tr>`;
+      }).join('') + `</tbody></table></div>`;
+  } else {
+    h += T.slice().reverse().map(t => {
+      const isHighlighted = q && (t.name.toLowerCase().includes(q) || fmt(t.date).toLowerCase().includes(q));
+      return `<div class="test${isHighlighted ? ' highlight' : ''}">
+     <div class="th"><div><div class="tn">${t.name}</div><div class="td">${fmt(t.date)}</div></div><div class="tt">${t.s}/${t.m} &middot; ${t.p.toFixed(0)}%</div></div>
+     ${Object.entries(t.subjects).map(([k,v])=>`<div class="sr"><span class="sn" style="color:${COL[k]||'#a78bfa'}">${k}</span><span class="bar"><i style="width:${Math.max(v.score/v.max*100,2)}%;background:${COL[k]||'#a78bfa'}"></i></span><span class="sv">${v.score}/${v.max}</span></div>`).join("")}</div>`;
+    }).join("");
+  }
   app.innerHTML=h;
 }
 
