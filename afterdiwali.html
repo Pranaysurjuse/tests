@@ -14,6 +14,15 @@
   .orbit2 { animation-duration: 26s; animation-direction: reverse; }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn { 0% { opacity: 0; transform: scale(0); } 75% { opacity: 1; transform: scale(1.22); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes markPop { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes barGrow { from { transform: scaleY(0); opacity: .25; } to { transform: scaleY(1); opacity: 1; } }
+  @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit, .kpi, .chart-draw, .chart-area-fill, .pt-dot, .val-label, .spark div, .spark em, table.hist tbody tr { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
+  }
   .wrap { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
   .home-pill { display: inline-flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); color: #f2f5f3; font-size: 12.5px; padding: 7px 12px; border-radius: 20px; text-decoration: none; align-items: center; gap: 5px; margin-bottom: 14px; }
   .eyebrow { font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sub-acc, #a78bfa); margin: 0 0 6px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
@@ -50,7 +59,13 @@
   svg text { font-family: 'Courier New', monospace; }
   .grid-line { stroke: #232328; stroke-width: 1; }
   .axis-label { fill: #8a8a8a; font-size: 11.5px; }
-  .val-label { fill: #f2f5f3; font-size: 12.5px; font-weight: 700; }
+  .chart-draw { animation: draw 1.2s cubic-bezier(.22,1,.36,1) .12s forwards; }
+  .chart-area-fill { opacity: 0; animation: fadeIn .85s ease .85s forwards; }
+  .pt-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popIn .36s cubic-bezier(.34,1.56,.64,1) forwards; }
+  .val-label { fill: #f2f5f3; font-size: 12.5px; font-weight: 700; opacity: 0; animation: markPop .38s ease forwards; }
+  .spark div { flex: 1; border-radius: 6px 6px 0 0; min-height: 4px; position: relative; transform-origin: bottom; animation: barGrow .65s cubic-bezier(.22,1,.36,1) both; }
+  .spark em { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; font-family: 'Courier New', monospace; color: #e2e8f0; opacity: 0; animation: markPop .35s ease forwards; }
+  table.hist tbody tr { opacity: 0; animation: rowIn .35s ease forwards; }
   .graph-tip { position: absolute; pointer-events: none; background: #141418; border: 1px solid var(--sub-acc, #a78bfa); border-radius: 10px; padding: 8px 12px; font-size: 11.5px; color: #f2f5f3; box-shadow: 0 10px 25px rgba(0,0,0,.75); opacity: 0; transition: opacity .15s; z-index: 20; white-space: nowrap; }
   .graph-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.07); font-size: 11px; font-family: 'Courier New', monospace; color: #949494; }
   .graph-leg-item { display: flex; align-items: center; gap: 5px; }
@@ -71,8 +86,7 @@
   .chapter-pill { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 3px 9px; line-height: 1.35; border: 1px solid currentColor; }
   .type-muted { color: #8a8a95; font-size: 12px; }
   .spark { display: flex; align-items: flex-end; gap: 6px; height: 110px; margin-top: 8px; }
-  .spark div { flex: 1; border-radius: 6px 6px 0 0; min-height: 4px; position: relative; }
-  .spark em { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; font-family: 'Courier New', monospace; color: #e2e8f0; }
+  .kpi.anim-in { opacity: 0; animation: fadeInUp .45s ease forwards; }
 
   .test { margin-bottom: 12px; }
   .th { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
@@ -256,11 +270,15 @@ function renderOverviewChart(T, isTotalMarks) {
         const col = COL[s];
         if (pts.length > 1) {
           const d = pts.map((pt, i) => `${i===0?'M':'L'} ${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
-          pathsSvg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+          let len = 0;
+          for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+          const dash = Math.ceil(len + 20);
+          pathsSvg += `<path class="chart-draw" d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${dash}" stroke-dashoffset="${dash}"/>`;
         }
-        pts.forEach(pt => {
+        pts.forEach((pt, idx) => {
           const safeTitle = (s + ': ' + extractChapter(pt.t)).replace(/'/g, "\\'");
-          pathsSvg += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="${col}" style="cursor:pointer"
+          const delay = (0.25 + (idx / Math.max(1, pts.length - 1)) * 0.9).toFixed(2);
+          pathsSvg += `<circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="${col}" style="cursor:pointer;animation-delay:${delay}s"
             onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${pt.scoreStr}')" onmouseleave="hideGraphTip()"/>`;
         });
         legendHtml += `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${col}"></span>${s}</span>`;
@@ -275,6 +293,9 @@ function renderOverviewChart(T, isTotalMarks) {
     }));
     const lineD = pts.map((pt, i) => `${i===0?'M':'L'} ${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
     const areaD = `${lineD} L ${pts[pts.length-1].x.toFixed(1)},${yAt(0).toFixed(1)} L ${pts[0].x.toFixed(1)},${yAt(0).toFixed(1)} Z`;
+    let pathLen = 0;
+    for (let i = 1; i < pts.length; i++) pathLen += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    const dashLen = Math.max(40, Math.ceil(pathLen + 20));
     pathsSvg = `
       <defs>
         <linearGradient id="areaGradAd" x1="0" y1="0" x2="0" y2="1">
@@ -282,16 +303,18 @@ function renderOverviewChart(T, isTotalMarks) {
           <stop offset="100%" stop-color="${activeCol}" stop-opacity="0"/>
         </linearGradient>
       </defs>
-      <path d="${areaD}" fill="url(#areaGradAd)"/>
-      <path d="${lineD}" fill="none" stroke="${activeCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      <path class="chart-area-fill" d="${areaD}" fill="url(#areaGradAd)"/>
+      <path class="chart-draw" d="${lineD}" fill="none" stroke="${activeCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${dashLen}" stroke-dashoffset="${dashLen}" style="filter:drop-shadow(0 0 8px ${activeCol}66)"/>`;
     pts.forEach((pt, i) => {
       const safeTitle = extractChapter(pt.t).replace(/'/g, "\\'");
       const scoreStr = `${pt.t.s}/${pt.t.m} (${pt.t.p.toFixed(1)}%)`;
       const lblTxt = isTotalMarks ? `${pt.val}` : `${pt.val.toFixed(1)}%`;
+      const dotDelay = (0.22 + (i / Math.max(1, pts.length - 1)) * 0.92).toFixed(2);
+      const lblDelay = (parseFloat(dotDelay) + 0.08).toFixed(2);
       pathsSvg += `
-        <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i===pts.length-1?7.5:6.5}" fill="${activeCol}" style="cursor:pointer"
+        <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i===pts.length-1?7.5:6.5}" fill="${activeCol}" style="cursor:pointer;animation-delay:${dotDelay}s"
           onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${scoreStr}')" onmouseleave="hideGraphTip()"/>
-        <text class="val-label" x="${pt.x.toFixed(1)}" y="${(pt.y - 12).toFixed(1)}" text-anchor="middle">${lblTxt}</text>`;
+        <text class="val-label" x="${pt.x.toFixed(1)}" y="${(pt.y - 12).toFixed(1)}" text-anchor="middle" style="animation-delay:${lblDelay}s">${lblTxt}</text>`;
     });
     legendHtml = `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${activeCol}"></span>${isTotalMarks ? 'Total Marks Scored' : (SUBJ ? SUBJ + ' Score (%)' : 'Overall Score (%)')} (${T.length} tests)</span>`;
   }
@@ -313,7 +336,25 @@ const searchInput = document.getElementById("testSearch");
 const clearBtn = document.getElementById("clearSearch");
 if (INIT_Q) { searchInput.value = INIT_Q; clearBtn.style.display = "block"; }
 
-function render() {
+function animateCounters() {
+  if (typeof requestAnimationFrame !== 'function') return;
+  const els = document.querySelectorAll('.kpi-num[data-target]');
+  const start = performance.now();
+  const dur = 680;
+  function tick(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    els.forEach(el => {
+      const target = parseFloat(el.getAttribute('data-target'));
+      if (!isNaN(target)) el.textContent = (target * ease).toFixed(1);
+    });
+    if (t < 1) requestAnimationFrame(tick);
+    else els.forEach(el => { const v = parseFloat(el.getAttribute('data-target')); if (!isNaN(v)) el.textContent = v.toFixed(1); });
+  }
+  requestAnimationFrame(tick);
+}
+
+function render(animate = true) {
   const q = (searchInput.value || "").trim().toLowerCase();
   clearBtn.style.display = q ? "block" : "none";
 
@@ -364,16 +405,17 @@ function render() {
   `;
 
   kpiSlot.innerHTML = `<div class="kpis">
-    <div class="kpi"><p class="kl">Latest</p><p class="kv">${last.p.toFixed(1)}<small>%</small></p>${delta!==null?`<p class="kpi-delta ${delta>=0?'up':'down'}">${delta>=0?'&#9650;':'&#9660;'} ${delta>=0?'+':''}${delta.toFixed(1)} vs previous</p>`:`<p class="kpi-delta tag">${last.s}/${last.m}</p>`}</div>
-    <div class="kpi corner"><p class="kl">Previous test</p><p class="kv">${prev!==null?prev.p.toFixed(1)+'%':'&mdash;'}</p><p class="kpi-delta tag">${prev?fmt(prev.date):''}</p></div>
-    <div class="kpi"><p class="kl">Best</p><p class="kv">${best.p.toFixed(1)}<small>%</small></p><p class="kpi-delta tag">${extractChapter(best)}</p></div>
-    <div class="kpi"><p class="kl">Average</p><p class="kv">${avg.toFixed(1)}<small>%</small></p><p class="kpi-delta tag">${T.length} tests</p></div>
+    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.04s"><p class="kl">Latest</p><p class="kv"><span class="kpi-num" data-target="${last.p.toFixed(1)}">${animate?'0.0':last.p.toFixed(1)}</span><small>%</small></p>${delta!==null?`<p class="kpi-delta ${delta>=0?'up':'down'}">${delta>=0?'&#9650;':'&#9660;'} ${delta>=0?'+':''}${delta.toFixed(1)} vs previous</p>`:`<p class="kpi-delta tag">${last.s}/${last.m}</p>`}</div>
+    <div class="kpi corner${animate?' anim-in':''}" style="animation-delay:0.09s"><p class="kl">Previous test</p><p class="kv">${prev!==null?`<span class="kpi-num" data-target="${prev.p.toFixed(1)}">${animate?'0.0':prev.p.toFixed(1)}</span>%`:'&mdash;'}</p><p class="kpi-delta tag">${prev?fmt(prev.date):''}</p></div>
+    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.14s"><p class="kl">Best</p><p class="kv"><span class="kpi-num" data-target="${best.p.toFixed(1)}">${animate?'0.0':best.p.toFixed(1)}</span><small>%</small></p><p class="kpi-delta tag">${extractChapter(best)}</p></div>
+    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.19s"><p class="kl">Average</p><p class="kv"><span class="kpi-num" data-target="${avg.toFixed(1)}">${animate?'0.0':avg.toFixed(1)}</span><small>%</small></p><p class="kpi-delta tag">${T.length} tests</p></div>
   </div>`;
+  if (animate) animateCounters();
 
   if (!q && T.length >= 1) {
     let chartHtml = '<div class="section-label"><span>Trend</span></div>';
     if (trendMode === 'bars') {
-      chartHtml += `<div class="chart-card"><div class="spark">${T.map(t=>`<div style="height:${Math.max(t.p,3)}%;background:${activeCol}"><em>${t.p.toFixed(0)}%</em></div>`).join("")}</div></div>`;
+      chartHtml += `<div class="chart-card"><div class="spark">${T.map((t,idx)=>`<div style="height:${Math.max(t.p,3)}%;background:${activeCol};animation-delay:${(idx*0.07).toFixed(2)}s"><em style="animation-delay:${(0.32+idx*0.07).toFixed(2)}s">${t.p.toFixed(0)}%</em></div>`).join("")}</div></div>`;
     } else {
       chartHtml += renderOverviewChart(T, trendMode === 'total');
     }
@@ -384,14 +426,15 @@ function render() {
 
   historySlot.innerHTML = `<div class="hist-card"><table class="hist">
     <thead><tr><th>Date</th><th>Chapter / Syllabus</th><th>Type</th><th>Score</th><th>%</th></tr></thead>
-    <tbody>` + T.slice().reverse().map(t => {
+    <tbody>` + T.slice().reverse().map((t, idx) => {
       const chap = extractChapter(t);
       const subjKeys = Object.keys(t.subjects);
       const typeLbl = subjKeys.length > 1 || /mains/i.test(t.name) ? 'Mains / Combine' : 'Class test';
       const splitHtml = subjKeys.length > 1
         ? `<div style="font-size:10.5px;color:#8a8a95;margin-top:3px;">${subjKeys.map(k => `<span style="color:${COL[k]||'#a78bfa'}">${k[0]}:${t.subjects[k].score}</span>`).join(' &middot; ')}</div>`
         : '';
-      return `<tr>
+      const rowDelay = Math.min(idx * 0.04, 0.36).toFixed(2);
+      return `<tr style="animation-delay:${rowDelay}s">
         <td>${fmt(t.date)}</td>
         <td><span class="chapter-pill" style="color:${activeCol};background:${activeCol}18;border-color:${activeCol}44;">${chap}</span></td>
         <td class="type-muted">${typeLbl}</td>
@@ -401,9 +444,9 @@ function render() {
     }).join('') + `</tbody></table></div>`;
 }
 
-render();
-searchInput.addEventListener("input", () => render());
-clearBtn.addEventListener("click", () => { searchInput.value = ""; render(); searchInput.focus(); });
+render(true);
+searchInput.addEventListener("input", () => render(false));
+clearBtn.addEventListener("click", () => { searchInput.value = ""; render(true); searchInput.focus(); });
 </script>
 <script defer src="studyhub.js?v=7"></script>
 </body>
