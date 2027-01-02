@@ -2238,9 +2238,23 @@
 
       <!-- 🔥 Streak & Consistency (From Day 8) -->
       <div class="hub-widget-card">
-        <div class="hub-widget-head">
-          <span class="hub-widget-title">🔥 Streak &amp; Consistency <button onclick="resetStreakToDay8()" title="Reset to Day 8" style="background:none; border:none; color:var(--text-muted); font-size:9.5px; cursor:pointer; margin-left:4px;">↺</button></span>
-          <span class="hub-widget-badge" id="hmConsistBadge">From Day 8 • 100%</span>
+                <div class="hub-widget-head">
+          <span class="hub-widget-title">🔥 Streak &amp; Consistency <button onclick="resetStreakToDay8()" title="Reset Today" style="background:none; border:none; color:var(--text-muted); font-size:9.5px; cursor:pointer; margin-left:4px;">↺</button></span>
+          <span class="hub-widget-badge" id="hmConsistBadge" onclick="toggleSprintEditBox()" style="cursor:pointer;" title="Click to edit Start & Target Dates">Target: 31 Jan &bull; 0%</span>
+        </div>
+        <div class="add-topic-box" id="sprintEditBox" style="gap:6px; padding:9px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:10px; font-weight:800; color:var(--secondary); text-transform:uppercase;">Edit Sprint Dates</span>
+            <button onclick="toggleSprintEditBox()" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">&times;</button>
+          </div>
+          <div style="display:flex; gap:6px; font-size:10px;">
+            <div style="flex:1;"><div style="color:var(--text-muted); margin-bottom:2px;">Start</div><input type="date" id="sprintStartInp" class="inp-text" style="padding:4px 6px; font-size:10.5px;"></div>
+            <div style="flex:1;"><div style="color:var(--text-muted); margin-bottom:2px;">Target</div><input type="date" id="sprintEndInp" class="inp-text" style="padding:4px 6px; font-size:10.5px;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:6px; margin-top:2px;">
+            <button onclick="resetSprintCurrentMonth()" style="background:rgba(255,255,255,0.06); border:1px solid var(--border); color:var(--text-muted); border-radius:6px; padding:4px 8px; font-size:10px; font-weight:700; cursor:pointer;">This Month</button>
+            <button onclick="saveSprintDates()" style="background:var(--accent-grad); color:var(--accent-text); border:none; border-radius:6px; padding:4px 12px; font-size:10.5px; font-weight:800; cursor:pointer;">Save Dates</button>
+          </div>
         </div>
                 <div class="hm-well" id="hubHeatmapGrid"></div>
         <button id="pullStickyBtn" onclick="pullTodaySticky()" style="width:100%; padding:8px 10px; border-radius:10px; border:1px dashed var(--complement-border); background:var(--complement-dim); color:var(--complement); font-size:11px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.2s;">
@@ -2248,7 +2262,7 @@
         </button>
         <div class="hm-stats-row">
           <div class="hm-stat-box">
-            <div class="hm-stat-val" id="hmActiveDays" onclick="editStreakDays()" style="color:var(--accent); cursor:pointer;" title="Click to edit streak / active days">8/44</div>
+            <div class="hm-stat-val" id="hmActiveDays" onclick="editStreakDays()" style="color:var(--accent); cursor:pointer;" title="Click to edit streak / active days">1/31</div>
             <div class="hm-stat-lbl">Active Days</div>
           </div>
           <div class="hm-stat-box">
@@ -3624,16 +3638,11 @@
   };
 
   window.resetStreakToDay8 = function() {
-    streakState = {
-      streak: 8,
-      bestStreak: 8,
-      lastActiveDate: yesterdayStr,
-      activeDates: []
-    };
+    streakState = { streak: 0, bestStreak: streakState.bestStreak || 0, lastActiveDate: yesterdayStr, activeDates: [] };
     saveStreak();
-    hmLevels = new Array(SPRINT_DAYS).fill(0);
-    for (let k = 0; k < todayIdx; k++) hmLevels[k] = 2;
-    try { localStorage.setItem(HM_KEY, JSON.stringify(hmLevels)); } catch(e) {} if (typeof syncToServer === "function") syncToServer();
+    hmDateMap = {};
+    sprintDates.forEach(dStr => { if (dStr < todayStr) hmDateMap[dStr] = 2; });
+    saveHmMap();
     render();
   };
 
@@ -3648,7 +3657,7 @@
     setTxt('hmBestStreak', `${b}d`);
     const stickyBtn = document.getElementById('pullStickyBtn');
     if (stickyBtn) {
-      const pulled = (streakState.lastActiveDate === todayStr && typeof hmLevels !== 'undefined' && hmLevels[todayIdx] === 3);
+      const pulled = (streakState.lastActiveDate === todayStr && hmDateMap[todayStr] === 3);
       if (pulled) {
         stickyBtn.innerHTML = '<span>🔥</span> Sticky Pulled Today &bull; Productive! (Undo)';
         stickyBtn.style.borderStyle = 'solid';
@@ -3676,27 +3685,98 @@
     else if (savedPcm && savedPcm.aim) pcmState.aim = savedPcm.aim;
   } catch(e) {}
 
-  const HM_KEY = 'akiva_jan1_fire_v4';
-  const SPRINT_START = '2026-11-18';
-  const TARGET_END = '2027-01-01';
-  const sprintDates = [];
-  (function buildSprintDates() {
-    let cur = new Date(SPRINT_START + 'T00:00:00');
-    const end = new Date(TARGET_END + 'T00:00:00');
-    while (cur <= end) {
+  const HM_KEY = 'akiva_sprint_datemap_v1';
+  const SPRINT_CFG_KEY = 'akiva_sprint_cfg_v1';
+
+  function getCurrentMonthBounds() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const first = new Date(y, m, 1);
+    const last = new Date(y, m + 1, 0);
+    return { start: toLocalYMD(first), end: toLocalYMD(last) };
+  }
+
+  let sprintCfg = getCurrentMonthBounds();
+  try {
+    const savedCfg = JSON.parse(localStorage.getItem(SPRINT_CFG_KEY) || 'null');
+    if (savedCfg && savedCfg.start && savedCfg.end) {
+      // Auto-roll forward if saved target has already expired!
+      if (todayStr > savedCfg.end) {
+        sprintCfg = getCurrentMonthBounds();
+        localStorage.setItem(SPRINT_CFG_KEY, JSON.stringify(sprintCfg));
+      } else {
+        sprintCfg = savedCfg;
+      }
+    }
+  } catch(e) {}
+
+  let sprintDates = [];
+  let SPRINT_DAYS = 31;
+  let todayIdx = 0;
+
+  function rebuildSprintDates() {
+    sprintDates = [];
+    let cur = new Date(sprintCfg.start + 'T00:00:00');
+    const end = new Date(sprintCfg.end + 'T00:00:00');
+    if (cur > end) { sprintCfg = getCurrentMonthBounds(); cur = new Date(sprintCfg.start + 'T00:00:00'); }
+    let guard = 0;
+    while (cur <= end && guard < 120) {
       sprintDates.push(toLocalYMD(cur));
       cur.setDate(cur.getDate() + 1);
+      guard++;
     }
-  })();
-  const SPRINT_DAYS = sprintDates.length; // 44 days (Nov 19 Day 1 -> Nov 26 Day 8 -> Jan 1 Day 44)
-  const todayIdx = Math.max(0, sprintDates.indexOf(todayStr));
+    SPRINT_DAYS = sprintDates.length || 1;
+    todayIdx = sprintDates.indexOf(todayStr);
+  }
+  rebuildSprintDates();
 
-  let hmLevels = new Array(SPRINT_DAYS).fill(0);
-  for (let k = 0; k < todayIdx; k++) hmLevels[k] = 2; // Past Days 1..7 active; Today awaits interaction
+  let hmDateMap = {};
   try {
-    const savedHm = JSON.parse(localStorage.getItem(HM_KEY) || 'null');
-    if (Array.isArray(savedHm) && savedHm.length === SPRINT_DAYS) hmLevels = savedHm;
+    const savedMap = JSON.parse(localStorage.getItem(HM_KEY) || 'null');
+    if (savedMap && typeof savedMap === 'object' && !Array.isArray(savedMap)) hmDateMap = savedMap;
   } catch(e) {}
+  // Seed past days of current sprint up to yesterday as active (level 2) only if empty
+  if (Object.keys(hmDateMap).length === 0) {
+    sprintDates.forEach(dStr => { if (dStr < todayStr) hmDateMap[dStr] = 2; });
+  }
+
+  function saveHmMap() {
+    try { localStorage.setItem(HM_KEY, JSON.stringify(hmDateMap)); } catch(e) {}
+    if (typeof syncToServer === 'function') syncToServer();
+  }
+
+  window.toggleSprintEditBox = function() {
+    const box = document.getElementById('sprintEditBox');
+    if (!box) return;
+    const show = box.style.display === 'flex';
+    box.style.display = show ? 'none' : 'flex';
+    if (!show) {
+      document.getElementById('sprintStartInp').value = sprintCfg.start;
+      document.getElementById('sprintEndInp').value = sprintCfg.end;
+    }
+  };
+
+  window.saveSprintDates = function() {
+    const s = document.getElementById('sprintStartInp').value;
+    const e = document.getElementById('sprintEndInp').value;
+    if (!s || !e || s > e) return;
+    sprintCfg = { start: s, end: e };
+    try { localStorage.setItem(SPRINT_CFG_KEY, JSON.stringify(sprintCfg)); } catch(err) {}
+    if (typeof syncToServer === 'function') syncToServer();
+    rebuildSprintDates();
+    document.getElementById('sprintEditBox').style.display = 'none';
+    renderHubWidgets();
+  };
+
+  window.resetSprintCurrentMonth = function() {
+    sprintCfg = getCurrentMonthBounds();
+    try { localStorage.setItem(SPRINT_CFG_KEY, JSON.stringify(sprintCfg)); } catch(err) {}
+    if (typeof syncToServer === 'function') syncToServer();
+    rebuildSprintDates();
+    document.getElementById('sprintEditBox').style.display = 'none';
+    renderHubWidgets();
+  };
 
   function savePcm() {
     try { localStorage.setItem(PCM_KEY, JSON.stringify(pcmState)); } catch(e) {} if (typeof syncToServer === "function") syncToServer();
@@ -3737,14 +3817,12 @@
 
 
   window.pullTodaySticky = function() {
-    const alreadyPulled = (streakState.lastActiveDate === todayStr && hmLevels[todayIdx] === 3);
+    const alreadyPulled = (streakState.lastActiveDate === todayStr && hmDateMap[todayStr] === 3);
     if (alreadyPulled) {
-      // Undo sticky pull
       streakState.streak = Math.max(0, (streakState.streak || 1) - 1);
       streakState.lastActiveDate = yesterdayStr;
-      hmLevels[todayIdx] = 0;
+      delete hmDateMap[todayStr];
     } else {
-      // Pull sticky note after a productive day -> +1 streak & 🔥 Today!
       if (streakState.lastActiveDate !== todayStr) {
         streakState.streak = (streakState.lastActiveDate === yesterdayStr || (streakState.streak || 0) > 0)
           ? (streakState.streak || 0) + 1
@@ -3752,16 +3830,17 @@
         streakState.lastActiveDate = todayStr;
       }
       streakState.bestStreak = Math.max(streakState.bestStreak || 0, streakState.streak);
-      hmLevels[todayIdx] = 3;
+      hmDateMap[todayStr] = 3;
     }
     saveStreak();
-    try { localStorage.setItem(HM_KEY, JSON.stringify(hmLevels)); } catch(e) {} if (typeof syncToServer === "function") syncToServer();
+    saveHmMap();
     renderHubWidgets();
   };
 
-  window.cycleHmCell = function(idx) {
-    hmLevels[idx] = (hmLevels[idx] + 1) % 4;
-    try { localStorage.setItem(HM_KEY, JSON.stringify(hmLevels)); } catch(e) {} if (typeof syncToServer === "function") syncToServer();
+  window.cycleHmCell = function(dStr) {
+    const cur = hmDateMap[dStr] || 0;
+    hmDateMap[dStr] = (cur + 1) % 4;
+    saveHmMap();
     renderHubWidgets();
   };
 
@@ -3782,24 +3861,26 @@
     setW('pcmBarChem', pcmState.Chem);
     setW('pcmBarMath', pcmState.Math);
 
-    // Heatmap (Nov 26 -> Dec 1 Target Sprint)
-    if (hmLevels.every(x => x === 0)) { for (let k = 0; k < todayIdx; k++) hmLevels[k] = 2; }
+    // Heatmap (Dynamic Editable Sprint)
     const hmGrid = document.getElementById('hubHeatmapGrid');
     if (hmGrid) {
       hmGrid.innerHTML = sprintDates.map((dStr, i) => {
-        const lvl = hmLevels[i] || 0;
+        const lvl = hmDateMap[dStr] || 0;
         const cls = lvl > 0 ? `l${lvl}` : '';
-        const td = i === todayIdx ? 'today-cell' : '';
+        const td = (dStr === todayStr) ? 'today-cell' : '';
         const dayNum = parseInt(dStr.split('-')[2], 10);
-        const label = (dStr === TARGET_END) ? '🎯' : dayNum;
+        const label = (dStr === sprintCfg.end) ? '🎯' : dayNum;
         const fire = lvl === 3 ? '🔥' : label;
-        return `<div class="hm-cell ${cls} ${td} ${lvl === 3 ? 'has-fire' : ''}" onclick="cycleHmCell(${i})" title="${dStr}${dStr === TARGET_END ? ' (Target: 1 Jan)' : ''}">${fire}</div>`;
+        return `<div class="hm-cell ${cls} ${td} ${lvl === 3 ? 'has-fire' : ''}" onclick="cycleHmCell('${dStr}')" title="${dStr}${dStr === sprintCfg.end ? ' (Target)' : ''}">${fire}</div>`;
       }).join('');
     }
-    const activeCount = hmLevels.filter(x => x > 0).length;
+    const activeCount = sprintDates.filter(d => (hmDateMap[d] || 0) > 0).length;
     const consistPct = Math.round((activeCount / SPRINT_DAYS) * 100);
+    const endParts = sprintCfg.end.split('-');
+    const mShort = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(endParts[1],10)-1] || '';
+    const endLabel = `${parseInt(endParts[2],10)} ${mShort}`;
     setTxt('hmActiveDays', `${activeCount}/${SPRINT_DAYS}`);
-    setTxt('hmConsistBadge', `Target: 1 Jan • ${consistPct}%`);
+    setTxt('hmConsistBadge', `Target: ${endLabel} • ${consistPct}%`);
     if (typeof renderStreakUI === 'function') renderStreakUI();
 
     // Daily Scoreboard (Tasks + Revision + Questions)
@@ -3896,7 +3977,8 @@
           body: JSON.stringify({
             [STORAGE_KEY]: state,
             [PCM_KEY]: pcmState,
-            [HM_KEY]: hmLevels,
+            [HM_KEY]: hmDateMap,
+            [SPRINT_CFG_KEY]: sprintCfg,
             [STREAK_KEY]: streakState,
             akiva_coaching_revision_v2: coachingRevData
           })
