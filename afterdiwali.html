@@ -44,6 +44,19 @@ h1{font-size:28px;margin:0 0 4px;font-weight:800}
 .spark{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:6px}
 .spark div{flex:1;background:#7c5cf9;border-radius:5px 5px 0 0;min-height:3px;position:relative}
 .spark em{position:absolute;top:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:10.5px;font-family:'Courier New',monospace;color:#c9a4ff}
+
+.trend-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2a2a2a;padding-bottom:6px;margin:26px 0 14px}
+.trend-head .label{border:none;padding:0;margin:0}
+.trend-toggle{display:inline-flex;gap:4px;background:#111;border:1px solid #2a2a2a;border-radius:10px;padding:3px}
+.trend-btn{background:transparent;border:none;color:#8a8a95;font-family:'Courier New',monospace;font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;transition:.15s}
+.trend-btn:hover{color:#f2f5f3}
+.trend-btn.on{background:#1c1530;color:#c9a4ff;border:1px solid #7c5cf9}
+.graph-card{background:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:16px 14px 12px;position:relative;overflow:hidden}
+.graph-svg{width:100%;height:auto;display:block;overflow:visible}
+.graph-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid #222;font-size:11px;font-family:'Courier New',monospace;color:#949494}
+.graph-leg-item{display:flex;align-items:center;gap:5px}
+.graph-leg-dot{width:8px;height:8px;border-radius:50%}
+.graph-tip{position:absolute;pointer-events:none;background:#0c0c12;border:1px solid #7c5cf9;border-radius:10px;padding:7px 10px;font-size:11px;color:#f2f5f3;box-shadow:0 10px 25px rgba(0,0,0,.75);opacity:0;transition:opacity .15s;z-index:20;white-space:nowrap}
 </style>
 <!--theme--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap"><link rel="stylesheet" href="theme.css"><script defer src="theme.js?v=3"></script><!--/theme--><!--shortcut-icon-->
 <link rel="icon" type="image/svg+xml" href="logos/cognition_north_star.svg">
@@ -106,6 +119,124 @@ if (INIT_Q) {
   clearBtn.style.display = "block";
 }
 
+
+let trendMode = localStorage.getItem('akiva_trend_mode') || 'graph';
+window.setTrendMode = function(m) {
+  trendMode = m;
+  try { localStorage.setItem('akiva_trend_mode', m); } catch(e) {}
+  render();
+};
+window.showGraphTip = function(evt, title, dateStr, scoreStr) {
+  const tip = document.getElementById('graphTip');
+  const card = document.getElementById('graphCard');
+  if (!tip || !card) return;
+  tip.innerHTML = `<div style="font-weight:700;color:#fff;margin-bottom:2px;">${title}</div><div style="color:#a78bfa;font-family:'Courier New',monospace;">${dateStr} &bull; ${scoreStr}</div>`;
+  const rect = card.getBoundingClientRect();
+  const x = Math.min(rect.width - 170, Math.max(10, evt.clientX - rect.left - 70));
+  const y = Math.max(8, evt.clientY - rect.top - 52);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  tip.style.opacity = '1';
+};
+window.hideGraphTip = function() {
+  const tip = document.getElementById('graphTip');
+  if (tip) tip.style.opacity = '0';
+};
+
+function renderSubjectGraph(T, avg) {
+  const W = 760, H = 210, padL = 36, padR = 22, padT = 24, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = T.length;
+  const xAt = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+  const yAt = p => padT + plotH - (Math.max(0, Math.min(100, p)) / 100) * plotH;
+
+  const mainCol = SUBJ ? (COL[SUBJ] || '#a78bfa') : '#a78bfa';
+
+  // Gridlines 0, 25, 50, 75, 100
+  let gridSvg = [0, 25, 50, 75, 100].map(val => {
+    const y = yAt(val).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#24242c" stroke-width="1"/>
+            <text x="${padL - 8}" y="${parseFloat(y) + 3}" text-anchor="end" fill="#6b7280" font-size="10" font-family="Courier New, monospace">${val}%</text>`;
+  }).join('');
+
+  // Average dashed line
+  const avgY = yAt(avg).toFixed(1);
+  gridSvg += `<line x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" stroke="${mainCol}" stroke-opacity="0.4" stroke-dasharray="4 4" stroke-width="1.2"/>
+              <text x="${W - padR}" y="${parseFloat(avgY) - 4}" text-anchor="end" fill="${mainCol}" font-size="10" font-family="Courier New, monospace">Avg ${avg.toFixed(0)}%</text>`;
+
+  // Build paths: when viewing ALL, also draw individual Physics / Chemistry / Maths lines!
+  let pathsSvg = '';
+  let legendHtml = '';
+
+  if (!SUBJ) {
+    const subjs = ['Physics', 'Chemistry', 'Maths'];
+    subjs.forEach(s => {
+      const pts = [];
+      T.forEach((t, idx) => {
+        if (t.subjects && t.subjects[s]) {
+          const item = t.subjects[s];
+          const p = item.max ? (item.score / item.max) * 100 : 0;
+          pts.push({ x: xAt(idx), y: yAt(p), p, t, scoreStr: `${item.score}/${item.max} (${p.toFixed(0)}%)` });
+        }
+      });
+      if (pts.length > 0) {
+        const col = COL[s];
+        if (pts.length > 1) {
+          const d = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+          pathsSvg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+        pts.forEach(pt => {
+          const safeTitle = (s + ': ' + pt.t.name).replace(/'/g, "\'");
+          pathsSvg += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.2" fill="${col}" stroke="#141414" stroke-width="1.5" style="cursor:pointer"
+            onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${pt.scoreStr}')" onmouseleave="hideGraphTip()"/>`;
+        });
+        legendHtml += `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${col}"></span>${s}</span>`;
+      }
+    });
+  } else {
+    const pts = T.map((t, i) => ({ x: xAt(i), y: yAt(t.p), p: t.p, t }));
+    const lineD = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+    const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${yAt(0).toFixed(1)} L ${pts[0].x.toFixed(1)} ${yAt(0).toFixed(1)} Z`;
+    const gradId = 'gFill_' + SUBJ;
+    pathsSvg += `
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${mainCol}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${mainCol}" stop-opacity="0.01"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaD}" fill="url(#${gradId})"/>
+      <path d="${lineD}" fill="none" stroke="${mainCol}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    pts.forEach(pt => {
+      const safeTitle = (pt.t.name || '').replace(/'/g, "\'");
+      const scoreStr = `${pt.t.s}/${pt.t.m} (${pt.p.toFixed(0)}%)`;
+      pathsSvg += `
+        <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.8" fill="${mainCol}" stroke="#141414" stroke-width="2" style="cursor:pointer"
+          onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${scoreStr}')" onmouseleave="hideGraphTip()"/>
+        <text x="${pt.x.toFixed(1)}" y="${(pt.y - 9).toFixed(1)}" text-anchor="middle" fill="${mainCol}" font-size="10.5" font-weight="700" font-family="Courier New, monospace">${pt.p.toFixed(0)}%</text>`;
+    });
+    legendHtml = `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${mainCol}"></span>${SUBJ} Score % (${T.length} tests)</span>`;
+  }
+
+  // X-axis date labels
+  const xLabelsSvg = T.map((t, i) => {
+    const show = n <= 8 || i === 0 || i === n - 1 || i % Math.ceil(n / 6) === 0;
+    if (!show) return '';
+    return `<text x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#8a8a95" font-size="10" font-family="Courier New, monospace">${fmt(t.date)}</text>`;
+  }).join('');
+
+  return `<div class="graph-card" id="graphCard">
+    <div class="graph-tip" id="graphTip"></div>
+    <svg class="graph-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      ${gridSvg}
+      ${pathsSvg}
+      ${xLabelsSvg}
+    </svg>
+    <div class="graph-legend">${legendHtml}</div>
+  </div>`;
+}
+
 const tot=t=>{let s=0,m=0;for(const k in t.subjects){s+=t.subjects[k].score;m+=t.subjects[k].max}return{s,m,p:m?s/m*100:0}};
 
 function render() {
@@ -136,7 +267,20 @@ function render() {
    <div class="kpi"><p class="kl">Latest</p><p class="kv">${last.s}<small>/${last.m}</small></p></div>
    <div class="kpi"><p class="kl">Average</p><p class="kv">${avg.toFixed(0)}<small>%</small></p></div>
    <div class="kpi"><p class="kl">Best</p><p class="kv">${best.p.toFixed(0)}<small>% &middot; ${best.name}</small></p></div></div>`;
-  if(!q && T.length>1) h+=`<div class="label">Trend</div><div class="spark">${T.map(t=>`<div style="height:${Math.max(t.p,3)}%"><em>${t.p.toFixed(0)}</em></div>`).join("")}</div>`;
+  if(!q && T.length>1) {
+    h+=`<div class="trend-head">
+      <div class="label">Trend &amp; Graph</div>
+      <div class="trend-toggle">
+        <button type="button" class="trend-btn${trendMode==='graph'?' on':''}" onclick="setTrendMode('graph')">📈 Graph</button>
+        <button type="button" class="trend-btn${trendMode==='bars'?' on':''}" onclick="setTrendMode('bars')">📊 Bars</button>
+      </div>
+    </div>`;
+    if (trendMode === 'bars') {
+      h+=`<div class="spark">${T.map(t=>`<div style="height:${Math.max(t.p,3)}%;background:${SUBJ?(COL[SUBJ]||'#7c5cf9'):'#7c5cf9'}"><em>${t.p.toFixed(0)}</em></div>`).join("")}</div>`;
+    } else {
+      h += renderSubjectGraph(T, avg);
+    }
+  }
   h+=`<div class="label">${q ? 'Matching Tests (' + T.length + ')' : 'Tests'}</div>`+T.slice().reverse().map(t=>{
     const isHighlighted = q && (t.name.toLowerCase().includes(q) || fmt(t.date).toLowerCase().includes(q));
     return `<div class="test${isHighlighted ? ' highlight' : ''}">
