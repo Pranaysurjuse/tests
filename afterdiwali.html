@@ -78,14 +78,13 @@
   svg text { font-family: 'Courier New', monospace; }
   .grid-line { stroke: #232328; stroke-width: 1; }
   .axis-label { fill: #8a8a8a; font-size: 11.5px; }
-  .chart-draw { animation: draw 1.3s cubic-bezier(.22,1,.36,1) .12s forwards; }
-  .chart-area-fill { opacity: 0; animation: fadeIn .9s ease .95s forwards; }
-  .pt-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popIn .38s cubic-bezier(.22,1,.36,1) forwards; pointer-events: none; }
+  .chart-draw { animation: draw 1.3s ease .3s forwards; }
+  .chart-area-fill { opacity: 0; animation: fadeIn 1s ease 1.15s forwards; }
+  .pt-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popIn .3s ease forwards; pointer-events: none; }
   .pt-hit { fill: transparent; cursor: pointer; }
-  .val-label { fill: #f2f5f3; font-size: 12.5px; font-weight: 700; opacity: 0; animation: fadeIn .42s ease forwards; pointer-events: none; }
+  .val-label { fill: #f2f5f3; font-size: 12.5px; font-weight: 700; pointer-events: none; }
   .spark div { flex: 1; border-radius: 6px 6px 0 0; min-height: 4px; position: relative; transform-origin: bottom; animation: barGrow .65s cubic-bezier(.22,1,.36,1) both; }
-  .spark em { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; font-family: 'Courier New', monospace; color: #e2e8f0; opacity: 0; animation: fadeIn .38s ease forwards; }
-  table.hist tbody tr { opacity: 0; animation: rowIn .32s cubic-bezier(.22,1,.36,1) forwards; }
+  .spark em { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; font-family: 'Courier New', monospace; color: #e2e8f0; }
   .graph-tip { position: absolute; pointer-events: none; background: #141418; border: 1px solid var(--sub-acc, #a78bfa); border-radius: 10px; padding: 8px 12px; font-size: 11.5px; color: #f2f5f3; box-shadow: 0 10px 25px rgba(0,0,0,.75); opacity: 0; transition: opacity .15s; z-index: 20; white-space: nowrap; }
   .graph-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.07); font-size: 11px; font-family: 'Courier New', monospace; color: #949494; }
   .graph-leg-item { display: flex; align-items: center; gap: 5px; }
@@ -362,9 +361,10 @@ function renderOverviewChart(T, isTotalMarks) {
         }
         pts.forEach((pt, idx) => {
           const safeTitle = (s + ': ' + extractChapter(pt.t)).replace(/'/g, "\\'");
-          const delay = (0.25 + (idx / Math.max(1, pts.length - 1)) * 0.9).toFixed(2);
-          pathsSvg += `<circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="${col}" style="cursor:pointer;animation-delay:${delay}s"
-            onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${pt.scoreStr}')" onmouseleave="hideGraphTip()"/>`;
+          const delay = (1.35 + idx * 0.08).toFixed(2);
+          pathsSvg += `<circle class="pt-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="15"
+            onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${pt.scoreStr}')" onmouseleave="hideGraphTip()"/>
+            <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="${col}" style="animation-delay:${delay}s"/>`;
         });
         legendHtml += `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${col}"></span>${s}</span>`;
       }
@@ -389,18 +389,17 @@ function renderOverviewChart(T, isTotalMarks) {
         </linearGradient>
       </defs>
       <path class="chart-area-fill" d="${areaD}" fill="url(#areaGradAd)"/>
-      <path class="chart-draw" d="${lineD}" fill="none" stroke="${activeCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${dashLen}" stroke-dashoffset="${dashLen}"/>`;
+      <path class="chart-draw" d="${lineD}" fill="none" stroke="${activeCol}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${dashLen}" stroke-dashoffset="${dashLen}"/>`;
     pts.forEach((pt, i) => {
       const safeTitle = extractChapter(pt.t).replace(/'/g, "\\'");
       const scoreStr = `${pt.t.s}/${pt.t.m} (${pt.t.p.toFixed(1)}%)`;
       const lblTxt = isTotalMarks ? `${pt.val}` : `${pt.val.toFixed(1)}%`;
-      const dotDelay = (0.35 + (i / Math.max(1, pts.length - 1)) * 0.95).toFixed(2);
-      const lblDelay = (parseFloat(dotDelay) + 0.08).toFixed(2);
+      const dotDelay = (1.35 + i * 0.1).toFixed(2);
       pathsSvg += `
         <circle class="pt-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="18"
           onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${scoreStr}')" onmouseleave="hideGraphTip()"/>
-        <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i===pts.length-1?7.5:6.5}" fill="${activeCol}" style="animation-delay:${dotDelay}s"/>
-        <text class="val-label" x="${pt.x.toFixed(1)}" y="${(pt.y - 12).toFixed(1)}" text-anchor="middle" style="animation-delay:${lblDelay}s">${lblTxt}</text>`;
+        <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i===pts.length-1?8.5:7.5}" fill="${activeCol}" style="animation-delay:${dotDelay}s"/>
+        <text class="val-label" x="${pt.x.toFixed(1)}" y="${(pt.y - 13).toFixed(1)}" text-anchor="middle">${lblTxt}</text>`;
     });
     legendHtml = `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${activeCol}"></span>${isTotalMarks ? 'Total Marks Scored' : (SUBJ ? SUBJ + ' Score (%)' : 'Overall Score (%)')} (${T.length} tests)</span>`;
   }
@@ -449,7 +448,7 @@ function render(animate = true) {
   if (histCount) histCount.textContent = `${list.length} test${list.length===1?'':'s'}`;
 
   if (!list.length) {
-    noteSlot.innerHTML = ''; toggleRow.innerHTML = ''; kpiSlot.innerHTML = ''; trendSlot.innerHTML = '';
+    noteSlot.innerHTML = ''; toggleRow.style.display = 'none'; kpiSlot.innerHTML = ''; trendSlot.innerHTML = '';
     historySlot.innerHTML = `<div class="empty"><b>No tests found</b><span>Try clearing search or switching subject filter.</span></div>`;
     return;
   }
@@ -466,11 +465,20 @@ function render(animate = true) {
     ? `<div class="note-box" style="border-color:${activeCol}55;"><b style="color:${activeCol};">Note:</b> tests here have different max marks (${maxSet.join(' or ')}), so the "Score (%)" view plots percentage of max &mdash; keeping every test comparable on the same scale.</div>`
     : '';
 
-  toggleRow.innerHTML = `
-    <button type="button" class="toggle-btn${trendMode==='graph'?' active':''}" onclick="setTrendMode('graph')">Score (%)</button>
-    <button type="button" class="toggle-btn${trendMode==='total'?' active':''}" onclick="setTrendMode('total')">Total Marks</button>
-    <button type="button" class="toggle-btn${trendMode==='bars'?' active':''}" onclick="setTrendMode('bars')">Bars</button>
-  `;
+  if (!toggleRow.dataset.built) {
+    toggleRow.dataset.built = '1';
+    toggleRow.innerHTML = `
+      <button type="button" class="toggle-btn" data-mode="graph" onclick="setTrendMode('graph')">Score (%)</button>
+      <button type="button" class="toggle-btn" data-mode="total" onclick="setTrendMode('total')">Total Marks</button>
+      <button type="button" class="toggle-btn" data-mode="bars" onclick="setTrendMode('bars')">Bars</button>
+    `;
+  }
+  toggleRow.style.display = '';
+  if (typeof toggleRow.querySelectorAll === 'function') {
+    toggleRow.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-mode') === trendMode);
+    });
+  }
 
   kpiSlot.innerHTML = `<div class="kpis">
     <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.04s"><p class="kl">Latest</p><p class="kv">${last.p.toFixed(1)}<small>%</small></p>${delta!==null?`<p class="kpi-delta ${delta>=0?'up':'down'}">${delta>=0?'&#9650;':'&#9660;'} ${delta>=0?'+':''}${delta.toFixed(1)} vs previous</p>`:`<p class="kpi-delta tag">${last.s}/${last.m}</p>`}</div>
@@ -482,7 +490,7 @@ function render(animate = true) {
   if (!q && T.length >= 1) {
     let chartHtml = '<div class="section-label"><span>Trend</span></div>';
     if (trendMode === 'bars') {
-      chartHtml += `<div class="chart-card"><div class="spark">${T.map((t,idx)=>`<div style="height:${Math.max(t.p,3)}%;background:${activeCol};animation-delay:${(idx*0.07).toFixed(2)}s"><em style="animation-delay:${(0.32+idx*0.07).toFixed(2)}s">${t.p.toFixed(0)}%</em></div>`).join("")}</div></div>`;
+      chartHtml += `<div class="chart-card"><div class="spark">${T.map((t,idx)=>`<div style="height:${Math.max(t.p,3)}%;background:${activeCol};animation-delay:${(idx*0.07).toFixed(2)}s"><em>${t.p.toFixed(0)}%</em></div>`).join("")}</div></div>`;
     } else {
       chartHtml += renderOverviewChart(T, trendMode === 'total');
     }
@@ -493,15 +501,14 @@ function render(animate = true) {
 
   historySlot.innerHTML = `<div class="hist-card"><table class="hist">
     <thead><tr><th>Date</th><th>Chapter / Syllabus</th><th>Type</th><th>Score</th><th>%</th></tr></thead>
-    <tbody>` + T.slice().reverse().map((t, idx) => {
+    <tbody>` + T.slice().reverse().map(t => {
       const chap = extractChapter(t);
       const subjKeys = Object.keys(t.subjects);
       const typeLbl = subjKeys.length > 1 || /mains/i.test(t.name) ? 'Mains / Combine' : 'Class test';
       const splitHtml = subjKeys.length > 1
         ? `<div style="font-size:10.5px;color:#8a8a95;margin-top:3px;">${subjKeys.map(k => `<span style="color:${COL[k]||'#a78bfa'}">${k[0]}:${t.subjects[k].score}</span>`).join(' &middot; ')}</div>`
         : '';
-      const rowDelay = Math.min(idx * 0.04, 0.36).toFixed(2);
-      return `<tr style="animation-delay:${rowDelay}s">
+      return `<tr>
         <td>${fmt(t.date)}</td>
         <td><span class="chapter-pill" style="color:${activeCol};background:${activeCol}18;border-color:${activeCol}44;">${chap}</span></td>
         <td class="type-muted">${typeLbl}</td>
