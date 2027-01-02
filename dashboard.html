@@ -2050,6 +2050,98 @@
   }
 
 
+
+  /* MOBILE SLIDE-IN / SWIPEABLE SIDEBAR */
+  .ak-mobile-tab, .ak-mobile-backdrop, .ak-mobile-hide-btn { display: none; }
+  @media (max-width: 768px) {
+    .akiva-dock-wrapper {
+      left: 10px;
+      top: 10px;
+      bottom: 10px;
+      transform: translateX(-84px);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .akiva-dock-wrapper.mobile-open {
+      transform: translateX(0);
+    }
+    .akiva-dock-wrapper.dragging {
+      transition: none !important;
+    }
+    .d1-rail {
+      height: calc(100dvh - 20px) !important;
+      max-height: calc(100dvh - 20px) !important;
+      min-height: 360px;
+      padding: 10px 0 12px;
+      gap: 8px;
+    }
+    .akiva-drawer, .hub-drawer,
+    .akiva-drawer.expanded, .hub-drawer.expanded {
+      width: calc(100vw - 84px);
+      max-width: 340px;
+      height: calc(100dvh - 20px);
+      margin-left: 8px;
+    }
+    .ak-mobile-hide-btn {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 22px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+    }
+    .ak-mobile-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: fixed;
+      left: 0;
+      top: 44%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 60px;
+      border-radius: 0 12px 12px 0;
+      background: var(--bg-recessed, #0e141d);
+      border: 1px solid var(--border-strong, rgba(255,255,255,0.22));
+      border-left: none;
+      color: var(--accent, #a78bfa);
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 4px 6px 18px rgba(0,0,0,0.65), 0 0 10px var(--accent-glow, transparent);
+      z-index: 9998;
+      cursor: pointer;
+      touch-action: none;
+      padding: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .ak-mobile-tab.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-12px, -50%);
+    }
+    .ak-mobile-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.48);
+      z-index: 9997;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .ak-mobile-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   .akiva-dock-wrapper { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text-primary); }
 
 </style>
@@ -2057,6 +2149,8 @@
 <!-- ========================================================= -->
 <!-- AKIVA MIDNIGHT SUITE: SLIM DOCK + 3 SEPARATE DRAWERS     -->
 <!-- ========================================================= -->
+<div class="ak-mobile-backdrop" id="akMobileBackdrop" onclick="setMobileRailOpen(false)"></div>
+<button type="button" class="ak-mobile-tab" id="akMobileTab" aria-label="Open sidebar" title="Slide sidebar in">&#8250;</button>
 <div class="akiva-dock-wrapper" id="dockWrap">
 
   <!-- 58px SLIM RAIL -->
@@ -2106,6 +2200,7 @@
         <span>🔥</span>
         <span class="d1-flame-txt" id="railFlameTxt">8d</span>
       </div>
+      <button type="button" class="ak-mobile-hide-btn" id="akMobileHideBtn" onclick="setMobileRailOpen(false)" title="Slide sidebar away">&lsaquo;</button>
     </div>
     <div class="rail-resize-handle" id="railResizeHandle" title="Drag to resize rail length (Double-click to reset)"></div>
   </div>
@@ -2914,6 +3009,7 @@
   };
 
   window.openWidget = function(widgetName) {
+    if (window.innerWidth <= 768 && window.setMobileRailOpen) window.setMobileRailOpen(true);
     activeWidget = widgetName;
     const map = {
       task: ['dock-btn-task', 'drawer-task'],
@@ -4055,6 +4151,121 @@
   render();
   window.closeAllDrawers();
 
+
+  // =========================================================
+  // MOBILE SLIDE-IN / SWIPEABLE SIDEBAR
+  // =========================================================
+  window.setMobileRailOpen = function(open) {
+    const dockWrap = document.getElementById('dockWrap');
+    const mobileTab = document.getElementById('akMobileTab');
+    const mobileBackdrop = document.getElementById('akMobileBackdrop');
+    if (!dockWrap) return;
+    dockWrap.classList.toggle('mobile-open', !!open);
+    if (mobileTab) mobileTab.classList.toggle('hidden', !!open);
+    if (mobileBackdrop) mobileBackdrop.classList.toggle('open', !!open);
+    if (!open && window.innerWidth <= 768 && typeof window.closeAllDrawers === 'function') {
+      window.closeAllDrawers();
+    }
+  };
+
+  (function setupMobileSlide() {
+    const dockWrap = document.getElementById('dockWrap');
+    const mobileTab = document.getElementById('akMobileTab');
+    if (!dockWrap) return;
+
+    if (mobileTab) {
+      mobileTab.addEventListener('click', function() {
+        window.setMobileRailOpen(true);
+      });
+    }
+
+    let trackMode = null; // 'open' | 'close'
+    let startX = 0;
+    let startY = 0;
+    let lockedHoriz = false;
+    let lastDx = 0;
+
+    document.addEventListener('touchstart', function(e) {
+      if (window.innerWidth > 768 || !e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const isOpen = dockWrap.classList.contains('mobile-open');
+      if (!isOpen) {
+        if (t.clientX <= 42 || (e.target && e.target.closest && e.target.closest('#akMobileTab'))) {
+          trackMode = 'open';
+        } else {
+          return;
+        }
+      } else {
+        if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+        if (e.target && e.target.closest && e.target.closest('#dockWrap')) {
+          trackMode = 'close';
+        } else {
+          return;
+        }
+      }
+      startX = t.clientX;
+      startY = t.clientY;
+      lockedHoriz = false;
+      lastDx = 0;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function(e) {
+      if (!trackMode || !e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (!lockedHoriz) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          lockedHoriz = true;
+          dockWrap.classList.add('dragging');
+        } else if (Math.abs(dy) > 12) {
+          trackMode = null;
+          return;
+        } else {
+          return;
+        }
+      }
+      lastDx = dx;
+      if (trackMode === 'open') {
+        const tx = Math.min(0, -84 + Math.max(0, dx));
+        dockWrap.style.transform = 'translateX(' + tx + 'px)';
+      } else {
+        const tx = Math.max(-84, Math.min(0, dx));
+        dockWrap.style.transform = 'translateX(' + tx + 'px)';
+      }
+    }, { passive: true });
+
+    function finishTouch() {
+      if (!trackMode) return;
+      const mode = trackMode;
+      const wasLocked = lockedHoriz;
+      const dx = lastDx;
+      trackMode = null;
+      lockedHoriz = false;
+      dockWrap.classList.remove('dragging');
+      dockWrap.style.transform = '';
+      if (!wasLocked) return;
+      if (mode === 'open' && dx > 28) {
+        window.setMobileRailOpen(true);
+      } else if (mode === 'close' && dx < -32) {
+        window.setMobileRailOpen(false);
+      }
+    }
+
+    document.addEventListener('touchend', finishTouch, { passive: true });
+    document.addEventListener('touchcancel', finishTouch, { passive: true });
+
+    window.addEventListener('resize', function() {
+      if (window.innerWidth > 768) {
+        dockWrap.classList.remove('mobile-open', 'dragging');
+        dockWrap.style.transform = '';
+        if (mobileTab) mobileTab.classList.remove('hidden');
+        const bd = document.getElementById('akMobileBackdrop');
+        if (bd) bd.classList.remove('open');
+      }
+    });
+  })();
+
   // =========================================================
   // RAIL VERTICAL LENGTH DRAG-RESIZE (From Bottom)
   // =========================================================
@@ -4065,7 +4276,7 @@
   if (railEl) {
     try {
       const savedH = localStorage.getItem(RAIL_H_KEY);
-      if (savedH) railEl.style.height = savedH + 'px';
+      if (savedH && window.innerWidth > 768) railEl.style.height = savedH + 'px';
     } catch(e) {}
   }
 
