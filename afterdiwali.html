@@ -8,10 +8,27 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #000; color: #f2f5f3; padding: 24px 20px 80px; position: relative; overflow-x: hidden; min-height: 100vh; }
   .ad-glow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .bg-pattern { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   .bg-signature { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-  .bg-signature svg { position: absolute; top: -8%; right: -12%; width: 72vmin; height: 72vmin; opacity: .38; }
+  .bg-signature svg { position: absolute; top: -8%; right: -12%; width: 72vmin; height: 72vmin; opacity: .42; }
+  body.subj-Physics .bg-signature svg { top: -10%; right: -14%; width: 82vmin; height: 82vmin; opacity: .52; }
+  body.subj-Maths .bg-signature svg { top: -6%; right: -10%; width: 72vmin; height: 72vmin; opacity: .46; }
+  body.subj-Chemistry .bg-pattern { opacity: .62; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 2l26 15v30L28 62 2 47V17zM28 62v34M2 47v32M54 47v32' fill='none' stroke='%233b9dff' stroke-opacity='.1'/%3E%3C/svg%3E"); }
+  body.subj-Physics .bg-pattern { background-image: linear-gradient(rgba(111,207,151,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(111,207,151,.055) 1px, transparent 1px); background-size: 28px 28px; }
+  body.subj-Maths .bg-pattern { background-image: linear-gradient(rgba(239,139,124,.065) 1px, transparent 1px), linear-gradient(90deg, rgba(239,139,124,.065) 1px, transparent 1px); background-size: 32px 32px; }
+  body.subj-Combine .bg-pattern, body.subj-All .bg-pattern, body.subj-Adv .bg-pattern { background-image: radial-gradient(rgba(167,139,250,.11) 1px, transparent 1px); background-size: 28px 28px; }
   .orbit { animation: spin 18s linear infinite; transform-origin: 100px 100px; }
   .orbit2 { animation-duration: 26s; animation-direction: reverse; }
+  .wave-ring { fill: none; stroke: #6fcf97; stroke-width: 1.1; animation: expandWave 6s ease-out infinite; transform-origin: center; }
+  .wave-ring.r2 { animation-delay: 2s; }
+  .wave-ring.r3 { animation-delay: 4s; }
+  .curve-draw { stroke-dasharray: 650; stroke-dashoffset: 650; animation: drawCurve 2.2s ease-out .25s forwards; }
+  .curve-draw.c2 { animation-delay: .55s; }
+  .phys-float { animation: physFloat 5.5s ease-in-out infinite; }
+  @keyframes expandWave { 0% { r: 16; opacity: .75; } 100% { r: 138; opacity: 0; } }
+  @keyframes drawCurve { to { stroke-dashoffset: 0; } }
+  @keyframes physFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes physPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes draw { to { stroke-dashoffset: 0; } }
@@ -21,13 +38,16 @@
   @keyframes barGrow { from { transform: scaleY(0); opacity: .25; } to { transform: scaleY(1); opacity: 1; } }
   @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
-    .orbit, .kpi, .chart-draw, .chart-area-fill, .pt-dot, .val-label, .spark div, .spark em, table.hist tbody tr { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
+    .orbit, .wave-ring, .curve-draw, .phys-float, .kpi, .chart-draw, .chart-area-fill, .pt-dot, .val-label, .spark div, .spark em, table.hist tbody tr { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
   }
   .wrap { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
   .home-pill { display: inline-flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); color: #f2f5f3; font-size: 12.5px; padding: 7px 12px; border-radius: 20px; text-decoration: none; align-items: center; gap: 5px; margin-bottom: 14px; }
   .eyebrow { font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sub-acc, #a78bfa); margin: 0 0 6px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .eyebrow::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--sub-acc, #a78bfa); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  body.subj-Physics .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; clip-path: none; box-shadow: 0 0 10px var(--sub-acc, #6fcf97); animation: physPulse 2s ease-in-out infinite; }
+  body.subj-Maths .eyebrow::before { content: "\2211"; width: auto; height: auto; background: none; clip-path: none; font-size: 14px; line-height: 1; color: var(--sub-acc, #ef8b7c); }
   h1 { font-size: 28px; margin: 0 0 4px; font-weight: 800; letter-spacing: -.02em; background: linear-gradient(90deg, #fff, var(--sub-acc, #a78bfa)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  body.subj-Maths h1 { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700; }
   .sub { color: #949494; font-size: 13.5px; margin: 0 0 18px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
   .chip { font-family: 'Courier New', monospace; font-size: 12px; padding: 6px 13px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); color: #8a8a8a; text-decoration: none; background: rgba(255,255,255,.03); transition: .15s; }
@@ -113,23 +133,8 @@
 </head>
 <body>
 <div class="ad-glow" id="adGlow"></div>
-<div class="bg-signature">
-  <svg viewBox="0 0 200 200">
-    <g class="orbit">
-      <polygon points="100,45 147,72 147,128 100,155 53,128 53,72" fill="none" stroke="var(--sub-acc, #a78bfa)" stroke-width="1.4" opacity=".55"></polygon>
-      <circle cx="100" cy="45" r="3" fill="var(--sub-acc, #a78bfa)"></circle>
-      <circle cx="147" cy="72" r="3" fill="var(--sub-acc, #a78bfa)"></circle>
-      <circle cx="147" cy="128" r="3" fill="var(--sub-acc, #a78bfa)"></circle>
-      <circle cx="100" cy="155" r="3" fill="var(--sub-acc, #a78bfa)"></circle>
-      <circle cx="53" cy="128" r="3" fill="var(--sub-acc, #a78bfa)"></circle>
-      <circle cx="53" cy="72" r="3" fill="var(--sub-acc, #a78bfa)"></circle>
-    </g>
-    <g class="orbit orbit2">
-      <ellipse cx="100" cy="100" rx="90" ry="30" fill="none" stroke="var(--sub-acc, #a78bfa)" stroke-width="1" opacity=".28"></ellipse>
-    </g>
-    <circle cx="100" cy="100" r="6" fill="var(--sub-acc, #a78bfa)" opacity=".5"></circle>
-  </svg>
-</div>
+<div class="bg-pattern" id="bgPattern"></div>
+<div class="bg-signature" id="bgSig"></div>
 <div class="wrap">
   <a class="home-pill" id="back" href="dashboard.html">&larr; Home</a>
   <p class="eyebrow" id="eyebrowTxt">After Diwali &middot; Progress dashboard</p>
@@ -173,6 +178,86 @@ const COL = {Physics:'#6fcf97', Chemistry:'#3b9dff', Maths:'#ef8b7c', Adv:'#f5c4
 const activeCol = SUBJ ? (COL[SUBJ] || '#a78bfa') : '#a78bfa';
 document.documentElement.style.setProperty('--sub-acc', activeCol);
 document.getElementById('adGlow').style.background = `radial-gradient(620px 400px at 88% -6%, ${activeCol}2e, transparent 70%), radial-gradient(520px 360px at -12% 108%, ${activeCol}16, transparent 70%)`;
+if (document.body && document.body.classList) {
+  document.body.classList.add('subj-' + (SUBJ || 'All'));
+}
+
+(function applyBackdrop() {
+  const sig = document.getElementById('bgSig');
+  if (!sig) return;
+  if (SUBJ === 'Physics') {
+    sig.innerHTML = `<svg viewBox="0 0 260 260">
+      <circle class="wave-ring" cx="135" cy="115" r="16"></circle>
+      <circle class="wave-ring r2" cx="135" cy="115" r="16"></circle>
+      <circle class="wave-ring r3" cx="135" cy="115" r="16"></circle>
+      <g opacity=".48">
+        <ellipse cx="135" cy="115" rx="78" ry="26" transform="rotate(-24 135 115)" fill="none" stroke="#6fcf97" stroke-width="1" stroke-dasharray="4 5"></ellipse>
+        <ellipse cx="135" cy="115" rx="78" ry="26" transform="rotate(34 135 115)" fill="none" stroke="#5eead4" stroke-width=".9" opacity=".65"></ellipse>
+        <circle cx="135" cy="115" r="4.5" fill="#6fcf97"></circle>
+      </g>
+      <g class="phys-float" opacity=".42" fill="none" stroke="#6fcf97" stroke-width="1.2">
+        <path d="M22,208 Q48,180 74,208 T126,208 T178,208 T230,208"></path>
+        <line x1="22" y1="208" x2="238" y2="208" stroke-opacity=".3" stroke-dasharray="3 4"></line>
+        <path d="M188,42 L224,26 M216,23 L224,26 L220,34" stroke="#5eead4" stroke-width="1.3"></path>
+        <path d="M188,42 L188,78 M183,71 L188,78 L193,71" stroke="#6fcf97" stroke-width="1.2" opacity=".75"></path>
+      </g>
+      <g fill="#6fcf97" opacity=".32" font-family="'Courier New', monospace" font-size="11" font-weight="700">
+        <text x="192" y="21">v&#x20D7;</text>
+        <text x="20" y="192">&lambda;</text>
+        <text x="150" y="64">&omega;</text>
+      </g>
+    </svg>`;
+  } else if (SUBJ === 'Maths') {
+    sig.innerHTML = `<svg viewBox="0 0 210 210">
+      <line x1="16" y1="14" x2="16" y2="184" stroke="#ef8b7c" stroke-width="1.1" opacity=".55"></line>
+      <line x1="16" y1="184" x2="196" y2="184" stroke="#ef8b7c" stroke-width="1.1" opacity=".55"></line>
+      <line x1="16" y1="104" x2="196" y2="104" stroke="#ef8b7c" stroke-width=".8" stroke-dasharray="4 5" opacity=".28"></line>
+      <path class="curve-draw" d="M 16,178 Q 90,12 162,174 T 196,144" fill="none" stroke="#ef8b7c" stroke-width="1.8"></path>
+      <path class="curve-draw c2" d="M 16,108 C 48,46 78,166 112,108 C 146,46 172,166 196,126" fill="none" stroke="#ef8b7c" stroke-width="1.15" opacity=".58"></path>
+      <line x1="56" y1="68" x2="128" y2="68" stroke="#f6b3a6" stroke-width=".9" stroke-dasharray="3 3" opacity=".45"></line>
+      <circle cx="90" cy="68" r="3" fill="#ef8b7c" opacity=".8"></circle>
+      <circle cx="162" cy="174" r="2.6" fill="#ef8b7c" opacity=".75"></circle>
+      <circle cx="112" cy="108" r="2.4" fill="#ef8b7c" opacity=".65"></circle>
+      <g fill="#ef8b7c" opacity=".36" font-family="Georgia, serif" font-style="italic" font-size="13">
+        <text x="158" y="34">f(x)</text>
+        <text x="24" y="28">&int;</text>
+        <text x="174" y="176">x</text>
+      </g>
+    </svg>`;
+  } else if (SUBJ === 'Chemistry') {
+    sig.innerHTML = `<svg viewBox="0 0 200 200">
+      <g class="orbit">
+        <polygon points="100,45 147,72 147,128 100,155 53,128 53,72" fill="none" stroke="#3b9dff" stroke-width="1.4" opacity=".6"></polygon>
+        <line x1="100" y1="45" x2="100" y2="20" stroke="#3b9dff" stroke-width="1.2" opacity=".45"></line>
+        <line x1="147" y1="128" x2="170" y2="142" stroke="#3b9dff" stroke-width="1.2" opacity=".45"></line>
+        <line x1="53" y1="128" x2="30" y2="142" stroke="#3b9dff" stroke-width="1.2" opacity=".45"></line>
+        <circle cx="100" cy="45" r="3" fill="#3b9dff"></circle>
+        <circle cx="147" cy="72" r="3" fill="#3b9dff"></circle>
+        <circle cx="147" cy="128" r="3" fill="#3b9dff"></circle>
+        <circle cx="100" cy="155" r="3" fill="#3b9dff"></circle>
+        <circle cx="53" cy="128" r="3" fill="#3b9dff"></circle>
+        <circle cx="53" cy="72" r="3" fill="#3b9dff"></circle>
+      </g>
+      <g class="orbit orbit2">
+        <ellipse cx="100" cy="100" rx="90" ry="30" fill="none" stroke="#3b9dff" stroke-width="1" opacity=".3"></ellipse>
+      </g>
+      <circle cx="100" cy="100" r="6" fill="#3b9dff" opacity=".55"></circle>
+    </svg>`;
+  } else {
+    sig.innerHTML = `<svg viewBox="0 0 200 200">
+      <g class="orbit">
+        <circle cx="100" cy="100" r="58" fill="none" stroke="${activeCol}" stroke-width="1.2" stroke-dasharray="6 6" opacity=".5"></circle>
+        <circle cx="100" cy="42" r="3.5" fill="#6fcf97"></circle>
+        <circle cx="150" cy="129" r="3.5" fill="#3b9dff"></circle>
+        <circle cx="50" cy="129" r="3.5" fill="#ef8b7c"></circle>
+      </g>
+      <g class="orbit orbit2">
+        <ellipse cx="100" cy="100" rx="84" ry="28" fill="none" stroke="${activeCol}" stroke-width="1" opacity=".32"></ellipse>
+      </g>
+      <circle cx="100" cy="100" r="5.5" fill="${activeCol}" opacity=".55"></circle>
+    </svg>`;
+  }
+})();
 
 const isCombineTest = t => Object.keys(t.subjects).length > 1 || !!t.subjects.Combine;
 const VIEW = SUBJ === 'Combine'
