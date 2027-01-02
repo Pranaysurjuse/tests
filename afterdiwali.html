@@ -17,31 +17,30 @@
   body.subj-Physics .bg-pattern { background-image: linear-gradient(rgba(111,207,151,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(111,207,151,.055) 1px, transparent 1px); background-size: 28px 28px; }
   body.subj-Maths .bg-pattern { background-image: linear-gradient(rgba(239,139,124,.065) 1px, transparent 1px), linear-gradient(90deg, rgba(239,139,124,.065) 1px, transparent 1px); background-size: 32px 32px; }
   body.subj-Combine .bg-pattern, body.subj-All .bg-pattern, body.subj-Adv .bg-pattern { background-image: radial-gradient(rgba(167,139,250,.11) 1px, transparent 1px); background-size: 28px 28px; }
-  .orbit { animation: spin 18s linear infinite; transform-origin: 100px 100px; }
+  .orbit { animation: spin 18s linear infinite; transform-origin: 100px 100px; will-change: transform; }
   .orbit2 { animation-duration: 26s; animation-direction: reverse; }
-  .wave-ring { fill: none; stroke: #6fcf97; stroke-width: 1.1; animation: expandWave 6s ease-out infinite; transform-origin: center; }
+  .wave-ring { fill: none; stroke: #6fcf97; stroke-width: 1.1; opacity: 0; transform-box: fill-box; transform-origin: center; animation: expandWave 6s ease-out infinite; will-change: transform, opacity; }
   .wave-ring.r2 { animation-delay: 2s; }
   .wave-ring.r3 { animation-delay: 4s; }
-  .curve-draw { stroke-dasharray: 650; stroke-dashoffset: 650; animation: drawCurve 2.2s ease-out .25s forwards; }
-  .curve-draw.c2 { animation-delay: .55s; }
-  .phys-float { animation: physFloat 5.5s ease-in-out infinite; }
-  @keyframes expandWave { 0% { r: 16; opacity: .75; } 100% { r: 138; opacity: 0; } }
+  .curve-draw { stroke-dasharray: 650; stroke-dashoffset: 650; animation: drawCurve 2s cubic-bezier(.22,1,.36,1) .2s forwards; }
+  .curve-draw.c2 { animation-delay: .5s; }
+  .phys-float { animation: physFloat 5.5s ease-in-out infinite; will-change: transform; }
+  @keyframes expandWave { 0% { transform: scale(0.12); opacity: .72; } 100% { transform: scale(1); opacity: 0; } }
   @keyframes drawCurve { to { stroke-dashoffset: 0; } }
   @keyframes physFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
   @keyframes physPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-  @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes draw { to { stroke-dashoffset: 0; } }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes popIn { 0% { opacity: 0; transform: scale(0); } 75% { opacity: 1; transform: scale(1.22); } 100% { opacity: 1; transform: scale(1); } }
-  @keyframes markPop { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes barGrow { from { transform: scaleY(0); opacity: .25; } to { transform: scaleY(1); opacity: 1; } }
-  @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.35); } to { opacity: 1; transform: scale(1); } }
+  @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes rowIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
     .orbit, .wave-ring, .curve-draw, .phys-float, .kpi, .chart-draw, .chart-area-fill, .pt-dot, .val-label, .spark div, .spark em, table.hist tbody tr { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
   }
   .wrap { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
-  .home-pill { display: inline-flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); color: #f2f5f3; font-size: 12.5px; padding: 7px 12px; border-radius: 20px; text-decoration: none; align-items: center; gap: 5px; margin-bottom: 14px; }
+  .home-pill { display: inline-flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #f2f5f3; font-size: 12.5px; padding: 7px 12px; border-radius: 20px; text-decoration: none; align-items: center; gap: 5px; margin-bottom: 14px; }
   .eyebrow { font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sub-acc, #a78bfa); margin: 0 0 6px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .eyebrow::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--sub-acc, #a78bfa); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
   body.subj-Physics .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; clip-path: none; box-shadow: 0 0 10px var(--sub-acc, #6fcf97); animation: physPulse 2s ease-in-out infinite; }
@@ -54,15 +53,15 @@
   .chip:hover { color: #fff; }
   .chip.on { color: #0a0a0a; border-color: transparent; background: linear-gradient(135deg, var(--sub-acc, #a78bfa), color-mix(in srgb, var(--sub-acc, #a78bfa) 62%, #ffffff)); font-weight: 700; box-shadow: 0 4px 16px color-mix(in srgb, var(--sub-acc, #a78bfa) 30%, transparent); }
 
-  .note-box { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px 16px; margin-bottom: 18px; font-size: 12.5px; color: #d8d8d8; line-height: 1.5; backdrop-filter: blur(8px); }
+  .note-box { background: rgba(18,20,26,.78); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px 16px; margin-bottom: 18px; font-size: 12.5px; color: #d8d8d8; line-height: 1.5; }
   .toggle-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .toggle-btn { font-family: 'Courier New', monospace; font-size: 12.5px; letter-spacing: 0.03em; background: rgba(255,255,255,.045); color: #b5b2ab; border: 1px solid rgba(255,255,255,.1); padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: .15s; }
+  .toggle-btn { font-family: 'Courier New', monospace; font-size: 12.5px; letter-spacing: 0.03em; background: rgba(18,20,26,.78); color: #b5b2ab; border: 1px solid rgba(255,255,255,.1); padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: .15s; }
   .toggle-btn:hover { color: #fff; }
   .toggle-btn.active { background: linear-gradient(135deg, var(--sub-acc, #a78bfa), color-mix(in srgb, var(--sub-acc, #a78bfa) 62%, #ffffff)); color: #0a0a0a; border-color: transparent; font-weight: 700; box-shadow: 0 4px 18px color-mix(in srgb, var(--sub-acc, #a78bfa) 35%, transparent); }
 
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
   @media(max-width:640px) { .kpis { grid-template-columns: 1fr 1fr; } }
-  .kpi, .chart-card, .test { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 14px 16px; backdrop-filter: blur(8px); transition: border-color .25s, box-shadow .25s; }
+  .kpi, .chart-card, .test { background: rgba(18,20,26,.78); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 14px 16px; transition: border-color .25s, box-shadow .25s; }
   .kpi.corner { border-color: color-mix(in srgb, var(--sub-acc, #a78bfa) 40%, transparent); }
   .kl { font-size: 11.5px; color: #949494; margin: 0 0 6px; }
   .kv { font-family: 'Courier New', monospace; font-size: 22px; font-weight: 700; margin: 0; color: var(--sub-acc, #a78bfa); }
@@ -79,26 +78,27 @@
   svg text { font-family: 'Courier New', monospace; }
   .grid-line { stroke: #232328; stroke-width: 1; }
   .axis-label { fill: #8a8a8a; font-size: 11.5px; }
-  .chart-draw { animation: draw 1.2s cubic-bezier(.22,1,.36,1) .12s forwards; }
-  .chart-area-fill { opacity: 0; animation: fadeIn .85s ease .85s forwards; }
-  .pt-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popIn .36s cubic-bezier(.34,1.56,.64,1) forwards; }
-  .val-label { fill: #f2f5f3; font-size: 12.5px; font-weight: 700; opacity: 0; animation: markPop .38s ease forwards; }
+  .chart-draw { animation: draw 1.3s cubic-bezier(.22,1,.36,1) .12s forwards; }
+  .chart-area-fill { opacity: 0; animation: fadeIn .9s ease .95s forwards; }
+  .pt-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popIn .38s cubic-bezier(.22,1,.36,1) forwards; pointer-events: none; }
+  .pt-hit { fill: transparent; cursor: pointer; }
+  .val-label { fill: #f2f5f3; font-size: 12.5px; font-weight: 700; opacity: 0; animation: fadeIn .42s ease forwards; pointer-events: none; }
   .spark div { flex: 1; border-radius: 6px 6px 0 0; min-height: 4px; position: relative; transform-origin: bottom; animation: barGrow .65s cubic-bezier(.22,1,.36,1) both; }
-  .spark em { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; font-family: 'Courier New', monospace; color: #e2e8f0; opacity: 0; animation: markPop .35s ease forwards; }
-  table.hist tbody tr { opacity: 0; animation: rowIn .35s ease forwards; }
+  .spark em { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10.5px; font-family: 'Courier New', monospace; color: #e2e8f0; opacity: 0; animation: fadeIn .38s ease forwards; }
+  table.hist tbody tr { opacity: 0; animation: rowIn .32s cubic-bezier(.22,1,.36,1) forwards; }
   .graph-tip { position: absolute; pointer-events: none; background: #141418; border: 1px solid var(--sub-acc, #a78bfa); border-radius: 10px; padding: 8px 12px; font-size: 11.5px; color: #f2f5f3; box-shadow: 0 10px 25px rgba(0,0,0,.75); opacity: 0; transition: opacity .15s; z-index: 20; white-space: nowrap; }
   .graph-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.07); font-size: 11px; font-family: 'Courier New', monospace; color: #949494; }
   .graph-leg-item { display: flex; align-items: center; gap: 5px; }
   .graph-leg-dot { width: 8px; height: 8px; border-radius: 50%; }
 
-  .search-box { position: relative; display: flex; align-items: center; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 2px 14px; margin-bottom: 14px; backdrop-filter: blur(8px); transition: border-color .2s; }
+  .search-box { position: relative; display: flex; align-items: center; background: rgba(18,20,26,.78); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 2px 14px; margin-bottom: 14px; transition: border-color .2s; }
   .search-box:focus-within { border-color: var(--sub-acc, #a78bfa); }
   .search-icon { width: 15px; height: 15px; color: #8fa79d; flex-shrink: 0; margin-right: 10px; }
   .search-box input { width: 100%; background: transparent; border: none; outline: none; font-family: 'Courier New', monospace; font-size: 12.5px; color: #f2f5f3; padding: 10px 0; }
   .search-box input::placeholder { color: #8a8a95; font-size: 11.5px; }
   .search-clear { background: transparent; border: none; color: #8a8a95; font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 
-  .hist-card { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 14px 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; backdrop-filter: blur(8px); }
+  .hist-card { background: rgba(18,20,26,.78); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 14px 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table.hist { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 13px; }
   table.hist th { text-align: left; font-family: 'Courier New', monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #949494; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
   table.hist td { padding: 10px 10px; border-bottom: 1px solid rgba(255,255,255,.05); font-family: 'Courier New', monospace; }
@@ -187,9 +187,9 @@ if (document.body && document.body.classList) {
   if (!sig) return;
   if (SUBJ === 'Physics') {
     sig.innerHTML = `<svg viewBox="0 0 260 260">
-      <circle class="wave-ring" cx="135" cy="115" r="16"></circle>
-      <circle class="wave-ring r2" cx="135" cy="115" r="16"></circle>
-      <circle class="wave-ring r3" cx="135" cy="115" r="16"></circle>
+      <circle class="wave-ring" cx="135" cy="115" r="138"></circle>
+      <circle class="wave-ring r2" cx="135" cy="115" r="138"></circle>
+      <circle class="wave-ring r3" cx="135" cy="115" r="138"></circle>
       <g opacity=".48">
         <ellipse cx="135" cy="115" rx="78" ry="26" transform="rotate(-24 135 115)" fill="none" stroke="#6fcf97" stroke-width="1" stroke-dasharray="4 5"></ellipse>
         <ellipse cx="135" cy="115" rx="78" ry="26" transform="rotate(34 135 115)" fill="none" stroke="#5eead4" stroke-width=".9" opacity=".65"></ellipse>
@@ -389,16 +389,17 @@ function renderOverviewChart(T, isTotalMarks) {
         </linearGradient>
       </defs>
       <path class="chart-area-fill" d="${areaD}" fill="url(#areaGradAd)"/>
-      <path class="chart-draw" d="${lineD}" fill="none" stroke="${activeCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${dashLen}" stroke-dashoffset="${dashLen}" style="filter:drop-shadow(0 0 8px ${activeCol}66)"/>`;
+      <path class="chart-draw" d="${lineD}" fill="none" stroke="${activeCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${dashLen}" stroke-dashoffset="${dashLen}"/>`;
     pts.forEach((pt, i) => {
       const safeTitle = extractChapter(pt.t).replace(/'/g, "\\'");
       const scoreStr = `${pt.t.s}/${pt.t.m} (${pt.t.p.toFixed(1)}%)`;
       const lblTxt = isTotalMarks ? `${pt.val}` : `${pt.val.toFixed(1)}%`;
-      const dotDelay = (0.22 + (i / Math.max(1, pts.length - 1)) * 0.92).toFixed(2);
+      const dotDelay = (0.35 + (i / Math.max(1, pts.length - 1)) * 0.95).toFixed(2);
       const lblDelay = (parseFloat(dotDelay) + 0.08).toFixed(2);
       pathsSvg += `
-        <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i===pts.length-1?7.5:6.5}" fill="${activeCol}" style="cursor:pointer;animation-delay:${dotDelay}s"
+        <circle class="pt-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="18"
           onmousemove="showGraphTip(event, '${safeTitle}', '${fmt(pt.t.date)}', '${scoreStr}')" onmouseleave="hideGraphTip()"/>
+        <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${i===pts.length-1?7.5:6.5}" fill="${activeCol}" style="animation-delay:${dotDelay}s"/>
         <text class="val-label" x="${pt.x.toFixed(1)}" y="${(pt.y - 12).toFixed(1)}" text-anchor="middle" style="animation-delay:${lblDelay}s">${lblTxt}</text>`;
     });
     legendHtml = `<span class="graph-leg-item"><span class="graph-leg-dot" style="background:${activeCol}"></span>${isTotalMarks ? 'Total Marks Scored' : (SUBJ ? SUBJ + ' Score (%)' : 'Overall Score (%)')} (${T.length} tests)</span>`;
@@ -420,24 +421,6 @@ function renderOverviewChart(T, isTotalMarks) {
 const searchInput = document.getElementById("testSearch");
 const clearBtn = document.getElementById("clearSearch");
 if (INIT_Q) { searchInput.value = INIT_Q; clearBtn.style.display = "block"; }
-
-function animateCounters() {
-  if (typeof requestAnimationFrame !== 'function') return;
-  const els = document.querySelectorAll('.kpi-num[data-target]');
-  const start = performance.now();
-  const dur = 680;
-  function tick(now) {
-    const t = Math.min(1, (now - start) / dur);
-    const ease = 1 - Math.pow(1 - t, 3);
-    els.forEach(el => {
-      const target = parseFloat(el.getAttribute('data-target'));
-      if (!isNaN(target)) el.textContent = (target * ease).toFixed(1);
-    });
-    if (t < 1) requestAnimationFrame(tick);
-    else els.forEach(el => { const v = parseFloat(el.getAttribute('data-target')); if (!isNaN(v)) el.textContent = v.toFixed(1); });
-  }
-  requestAnimationFrame(tick);
-}
 
 function render(animate = true) {
   const q = (searchInput.value || "").trim().toLowerCase();
@@ -490,12 +473,11 @@ function render(animate = true) {
   `;
 
   kpiSlot.innerHTML = `<div class="kpis">
-    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.04s"><p class="kl">Latest</p><p class="kv"><span class="kpi-num" data-target="${last.p.toFixed(1)}">${animate?'0.0':last.p.toFixed(1)}</span><small>%</small></p>${delta!==null?`<p class="kpi-delta ${delta>=0?'up':'down'}">${delta>=0?'&#9650;':'&#9660;'} ${delta>=0?'+':''}${delta.toFixed(1)} vs previous</p>`:`<p class="kpi-delta tag">${last.s}/${last.m}</p>`}</div>
-    <div class="kpi corner${animate?' anim-in':''}" style="animation-delay:0.09s"><p class="kl">Previous test</p><p class="kv">${prev!==null?`<span class="kpi-num" data-target="${prev.p.toFixed(1)}">${animate?'0.0':prev.p.toFixed(1)}</span>%`:'&mdash;'}</p><p class="kpi-delta tag">${prev?fmt(prev.date):''}</p></div>
-    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.14s"><p class="kl">Best</p><p class="kv"><span class="kpi-num" data-target="${best.p.toFixed(1)}">${animate?'0.0':best.p.toFixed(1)}</span><small>%</small></p><p class="kpi-delta tag">${extractChapter(best)}</p></div>
-    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.19s"><p class="kl">Average</p><p class="kv"><span class="kpi-num" data-target="${avg.toFixed(1)}">${animate?'0.0':avg.toFixed(1)}</span><small>%</small></p><p class="kpi-delta tag">${T.length} tests</p></div>
+    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.04s"><p class="kl">Latest</p><p class="kv">${last.p.toFixed(1)}<small>%</small></p>${delta!==null?`<p class="kpi-delta ${delta>=0?'up':'down'}">${delta>=0?'&#9650;':'&#9660;'} ${delta>=0?'+':''}${delta.toFixed(1)} vs previous</p>`:`<p class="kpi-delta tag">${last.s}/${last.m}</p>`}</div>
+    <div class="kpi corner${animate?' anim-in':''}" style="animation-delay:0.09s"><p class="kl">Previous test</p><p class="kv">${prev!==null?prev.p.toFixed(1)+'%':'&mdash;'}</p><p class="kpi-delta tag">${prev?fmt(prev.date):''}</p></div>
+    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.14s"><p class="kl">Best</p><p class="kv">${best.p.toFixed(1)}<small>%</small></p><p class="kpi-delta tag">${extractChapter(best)}</p></div>
+    <div class="kpi${animate?' anim-in':''}" style="animation-delay:0.19s"><p class="kl">Average</p><p class="kv">${avg.toFixed(1)}<small>%</small></p><p class="kpi-delta tag">${T.length} tests</p></div>
   </div>`;
-  if (animate) animateCounters();
 
   if (!q && T.length >= 1) {
     let chartHtml = '<div class="section-label"><span>Trend</span></div>';
